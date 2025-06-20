@@ -7,12 +7,12 @@
     <div class="space-y-4">
       <div>
         <p class="text-sm text-gray-500 dark:text-gray-400">
-          Transferring stock: <span class="font-medium text-gray-900 dark:text-white">{{ stock?.name }}</span>
+          Transferring stock: <span class="font-medium text-gray-900 dark:text-white">{{ stock?.stock_name }}</span>
         </p>
       </div>
       <BaseSelect
         v-model="form.location"
-        :options="locations"
+        :options="branches"
         label="Transfer to Location"
         placeholder="Select Location"
         required
@@ -51,12 +51,15 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import Modal from '@/components/common/Modal.vue'
 import BaseInput from '@/components/common/BaseInput.vue'
 import BaseSelect from '@/components/common/BaseSelect.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import type { Stock } from '@/types/Stock'
+
+import { useBranchesStore } from '@/stores/branches'
+const branchStore = useBranchesStore();
 
 const props = defineProps<{
   show: boolean
@@ -68,21 +71,20 @@ const emit = defineEmits<{
   (e: 'transfer', data: { location: string; quantity: number; transferBy: string }): void
 }>()
 
-const locations = [
-  { id: 'NOHS', name: 'NOHS' },
-  { id: 'BOLOC', name: 'BOLOC' },
-  { id: 'SIBULAN', name: 'SIBULAN' },
-  { id: 'CAMANJAC', name: 'CAMANJAC' },
-  { id: 'JUNOB', name: 'JUNOB' },
-  { id: 'TACLOBO', name: 'TACLOBO' }
-]
+interface MappedBranch {
+  id: number
+  name: string
+}
+
+const branches = computed<MappedBranch[]>(() =>
+   branchStore.branches.map(branch => ({
+    id: branch.branch_id,
+    name: branch.name,
+})) );
 
 const persons = [
-  { id: 'john.smith', name: 'John Smith' },
-  { id: 'maria.garcia', name: 'Maria Garcia' },
-  { id: 'david.chen', name: 'David Chen' },
-  { id: 'sarah.johnson', name: 'Sarah Johnson' },
-  { id: 'michael.lee', name: 'Michael Lee' }
+  { id: 'james.user', name: 'James' },
+  { id: 'peter.user', name: 'Peter' },
 ]
 
 const form = ref({
@@ -96,7 +98,7 @@ const isFormValid = computed(() => {
     form.value.location &&
     form.value.quantity > 0 &&
     props.stock &&
-    form.value.quantity <= props.stock.quantity &&
+    // form.value.quantity <= props.stock.quantity &&
     form.value.transferBy
   )
 })
@@ -121,4 +123,10 @@ const handleSubmit = () => {
     handleClose()
   }
 }
+
+onMounted(async () => {
+  if(!branchStore.branches.length) {
+    await branchStore.fetchBranches();
+  }
+})
 </script> 

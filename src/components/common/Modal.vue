@@ -29,7 +29,7 @@ onUnmounted(() => {
   <Teleport to="body">
     <div v-if="isOpen" class="fixed inset-0 z-50 overflow-y-auto">
       <!-- Backdrop -->
-      <div class="fixed inset-0 bg-black bg-opacity-50 transition-opacity" @click="emit('close')"></div>
+      <div class="fixed inset-0 bg-[#000000a3] bg-opacity-10 transition-opacity"></div>
 
       <!-- Modal -->
       <div class="flex min-h-screen items-center justify-center p-4">

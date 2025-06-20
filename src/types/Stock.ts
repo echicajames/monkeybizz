@@ -6,4 +6,5 @@ export interface Stock {
   category: string
   userid: number
   date_created?: string
+  quantity?: number
 } 

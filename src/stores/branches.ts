@@ -16,6 +16,8 @@ export const useBranchesStore = defineStore('branches', () => {
   const error = ref<string | null>(null)
 
   const fetchBranches = async () => {
+    if(branches.value.length) return;
+    
     try {
       loading.value = true
       error.value = null
