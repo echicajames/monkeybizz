@@ -116,15 +116,14 @@ import AppLayout from '@/components/AppLayout.vue'
 import { useInventoryStore } from '@/stores/inventory'
 import { useBranchesStore } from '@/stores/branches'
 import type { Stock, CreateStockData } from '@/services/api/stocks'
-import type { CreateInventoryData } from '@/services/api/inventory'
 import type { Branch } from '@/services/api/branches'
-import { useInventory } from '@/composables/useInventory'
+import { useStockTransfer } from '@/utils'
 
 const router = useRouter()
 const route = useRoute()
 const inventoryStore = useInventoryStore()
 const branchesStore = useBranchesStore()
-const { createInventory } = useInventory();
+const { transferStock, isTransferring, transferError } = useStockTransfer()
 
 const showCreateModal = ref(false)
 const showTransferModal = ref(false)
@@ -200,40 +199,26 @@ const handleTransferSubmit = async (
   }) => {
   if (selectedStock.value) {
     try {
-
-      /**
-       * Need to optimize
-       * Create a logic that will handle the in and out process.
-       */
-
-      // stock out logic
-      const inventoryTransactionOut: CreateInventoryData = {
-        branch_id: data.from_branch,
-        stock_id: 1,
+      const result = await transferStock({
+        stock_id: selectedStock.value.stock_id,
+        from_branch: data.from_branch,
+        to_branch: data.to_branch,
         quantity: data.quantity,
-        type: 'stock_out',
-        reason: 'test',
-        status: true,
-        tag: `${data.transferBy}, stock, inventory`
-      }
-      await createInventory(inventoryTransactionOut);
+        transferBy: data.transferBy,
+        reason: 'Stock transfer between branches'
+      })
 
-      // stock in logic
-      const inventoryTransactionIn: CreateInventoryData = {
-        branch_id: data.to_branch,
-        stock_id: 1,
-        quantity: data.quantity,
-        type: 'stock_in',
-        reason: 'test',
-        status: true,
-        tag: `${data.transferBy}, stock, inventory`
+      if (result.success) {
+        alert('Stock transferred successfully!')
+        showTransferModal.value = false
+        // Refresh the stocks list to reflect the changes
+        inventoryStore.fetchStocks()
+      } else {
+        alert(`Transfer failed: ${result.error}`)
       }
-
-      await createInventory(inventoryTransactionIn);
-      alert('stock transferred!');
-      showTransferModal.value = false
     } catch (err) {
-      console.log('Error: ', err)
+      console.error('Transfer error:', err)
+      alert('Transfer failed. Please try again.')
     }
   }
 }
