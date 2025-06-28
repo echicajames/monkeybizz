@@ -88,10 +88,10 @@ const processedTransactions = computed<TransactionWithTotal[]>(() => {
               {{ transaction.type }}
             </td>
             <td class="px-6 py-4 whitespace-nowrap text-sm text-green-600 dark:text-green-400">
-              {{ transaction.in > 0 ? '+' + transaction.in : '-' }}
+              {{ transaction.in > 0 ? '+' + transaction.in : '' }}
             </td>
             <td class="px-6 py-4 whitespace-nowrap text-sm text-red-600 dark:text-red-400">
-              {{ transaction.out > 0 ? '-' + transaction.out : '-' }}
+              {{ transaction.out > 0 ? '-' + transaction.out : '' }}
             </td>
             <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900 dark:text-white">
               {{ transaction.currentQty }}

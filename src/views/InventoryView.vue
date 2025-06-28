@@ -83,27 +83,28 @@
         />
       </Modal>
 
-      <!-- Transfer Stock Modal -->
-      <TransferStockModal
-        :show="showTransferModal"
-        :stock="selectedStock"
-        @close="showTransferModal = false"
-        @transfer="handleTransferSubmit"
-      />
-
-      <!-- Purchase Stock Modal -->
-      <PurchaseStockModal
-        :show="showPurchaseModal"
-        :stock="selectedStock"
-        @close="showPurchaseModal = false"
-        @purchase="handlePurchaseSubmit"
-      />
+      <div v-if="selectedStock">
+        <!-- Transfer Stock Modal -->
+        <TransferStockModal
+          :show="showTransferModal"
+          :stock="selectedStock"
+          @close="showTransferModal = false"
+          @transfer="handleTransferSubmit"
+        />
+         <!-- Purchase Stock Modal -->
+        <PurchaseStockModal
+          :show="showPurchaseModal"
+          :stock="selectedStock"
+          @close="showPurchaseModal = false"
+          @purchase="handlePurchaseSubmit"
+        />
+      </div>
     </div>
   </AppLayout>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, computed } from 'vue'
+import { ref, onMounted, computed, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import DataTable from '@/components/common/DataTable.vue'
 import Modal from '@/components/common/Modal.vue'
@@ -115,12 +116,15 @@ import AppLayout from '@/components/AppLayout.vue'
 import { useInventoryStore } from '@/stores/inventory'
 import { useBranchesStore } from '@/stores/branches'
 import type { Stock, CreateStockData } from '@/services/api/stocks'
+import type { CreateInventoryData } from '@/services/api/inventory'
 import type { Branch } from '@/services/api/branches'
+import { useInventory } from '@/composables/useInventory'
 
 const router = useRouter()
 const route = useRoute()
 const inventoryStore = useInventoryStore()
 const branchesStore = useBranchesStore()
+const { createInventory } = useInventory();
 
 const showCreateModal = ref(false)
 const showTransferModal = ref(false)
@@ -176,6 +180,7 @@ const handleCreateStock = async (stockData: CreateStockData) => {
 
 const handleActionClick = ({ item, action }: { item: Stock; action: string }) => {
   selectedStock.value = item
+  if(!selectedStock.value) return;
   if (action === 'transfer') {
     showTransferModal.value = true
   } else if (action === 'purchase') {
@@ -185,16 +190,50 @@ const handleActionClick = ({ item, action }: { item: Stock; action: string }) =>
   }
 }
 
-const handleTransferSubmit = async (data: { location: string; quantity: number; transferBy: string }) => {
+const handleTransferSubmit = async (
+  data: { 
+    stock_id?: number, 
+    from_branch: number, 
+    to_branch: number,
+    quantity: number, 
+    transferBy: string 
+  }) => {
   if (selectedStock.value) {
     try {
-      await inventoryStore.updateStock(selectedStock.value.stock_id, {
-        stock_status: true, // Update with actual transfer logic
-        // Add transfer-specific fields here
-      })
+
+      /**
+       * Need to optimize
+       * Create a logic that will handle the in and out process.
+       */
+
+      // stock out logic
+      const inventoryTransactionOut: CreateInventoryData = {
+        branch_id: data.from_branch,
+        stock_id: 1,
+        quantity: data.quantity,
+        type: 'stock_out',
+        reason: 'test',
+        status: true,
+        tag: `${data.transferBy}, stock, inventory`
+      }
+      await createInventory(inventoryTransactionOut);
+
+      // stock in logic
+      const inventoryTransactionIn: CreateInventoryData = {
+        branch_id: data.to_branch,
+        stock_id: 1,
+        quantity: data.quantity,
+        type: 'stock_in',
+        reason: 'test',
+        status: true,
+        tag: `${data.transferBy}, stock, inventory`
+      }
+
+      await createInventory(inventoryTransactionIn);
+      alert('stock transferred!');
       showTransferModal.value = false
     } catch (err) {
-      // Error is handled in the store
+      console.log('Error: ', err)
     }
   }
 }
@@ -224,4 +263,8 @@ onMounted(async () => {
   }
   inventoryStore.fetchStocks()
 })
+
+watch(selectedStock, (newVal, oldVal) => {
+  
+});
 </script> 
