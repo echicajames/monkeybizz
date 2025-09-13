@@ -147,7 +147,7 @@ export function useStockTransfer() {
   const isTransferring = ref(false)
   const transferError = ref<string | null>(null)
 
-  const transferStock = async (data: TransferStockData): Promise<TransferResult> => {
+  async function transferStock(data: TransferStockData): Promise<TransferResult> {
     isTransferring.value = true
     transferError.value = null
 
@@ -170,7 +170,7 @@ export function useStockTransfer() {
     }
   }
 
-  const getTransferHistory = async (stockId: number, branchId?: number) => {
+  async function getTransferHistory(stockId: number, branchId?: number) {
     return await transferService.getTransferHistory(stockId, branchId)
   }
 
