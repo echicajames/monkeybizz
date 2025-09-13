@@ -1,6 +1,6 @@
 import { ref, computed } from 'vue'
 import { inventoryApi } from '@/services/api/inventory'
-import type { Inventory, CreateInventoryData, UpdateInventoryData, InventoryFilters } from '@/services/api/inventory'
+import type { Inventory, CreateInventoryData, UpdateInventoryData, InventoryFilters, TransferInventoryData } from '@/services/api/inventory'
 
 export function useInventory() {
   const inventory = ref<Inventory[]>([])
@@ -95,6 +95,22 @@ export function useInventory() {
     }
   }
 
+  // Transfer inventory between branches
+  const transferInventory = async (data: TransferInventoryData) => {
+    loading.value = true
+    error.value = null
+    try {
+      const response = await inventoryApi.transferInventory(data)
+      return response.data
+    } catch (err: any) {
+      error.value = err.response?.data?.message || 'Failed to transfer inventory'
+      console.error('Error transferring inventory:', err)
+      throw err
+    } finally {
+      loading.value = false
+    }
+  }
+
   // Update inventory
   // const updateInventory = async (id: number, data: UpdateInventoryData) => {
   //   loading.value = true
@@ -125,6 +141,7 @@ export function useInventory() {
     getInventoryByStockAndBranch,
     //adjustQuantity,
     createInventory,
+    transferInventory,
     //updateInventory,
     getAllInventory,
   }

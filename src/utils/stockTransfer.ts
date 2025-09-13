@@ -26,63 +26,63 @@ export interface TransferResult {
 export class StockTransferService {
   private inventoryService = useInventory()
 
-  /**
-   * Transfer stock from one branch to another
-   * @param data - Transfer data including stock_id, branches, quantity, and transfer details
-   * @returns Promise<TransferResult> - Result of the transfer operation
-   */
-  async transferStock(data: TransferStockData): Promise<TransferResult> {
-    try {
-      const { stock_id, from_branch, to_branch, quantity, transferBy, reason = 'Stock transfer' } = data
+  // /**
+  //  * Transfer stock from one branch to another
+  //  * @param data - Transfer data including stock_id, branches, quantity, and transfer details
+  //  * @returns Promise<TransferResult> - Result of the transfer operation
+  //  */
+  // async transferStock(data: TransferStockData): Promise<TransferResult> {
+  //   try {
+  //     const { stock_id, from_branch, to_branch, quantity, transferBy, reason = 'Stock transfer' } = data
 
-      // Validate input
-      if (!this.validateTransferData(data)) {
-        return {
-          success: false,
-          error: 'Invalid transfer data provided'
-        }
-      }
+  //     // Validate input
+  //     if (!this.validateTransferData(data)) {
+  //       return {
+  //         success: false,
+  //         error: 'Invalid transfer data provided'
+  //       }
+  //     }
 
-      // Create stock out transaction at source branch
-      const outTransaction: CreateInventoryData = {
-        branch_id: from_branch,
-        stock_id,
-        quantity,
-        type: 'stock_out',
-        reason: `${reason} - Transfer to branch ${to_branch}`,
-        status: true,
-        tag: `${transferBy}, stock, inventory, transfer_out`
-      }
+  //     // Create stock out transaction at source branch
+  //     const outTransaction: CreateInventoryData = {
+  //       branch_id: from_branch,
+  //       stock_id,
+  //       quantity,
+  //       type: 'stock_out',
+  //       reason: `${reason} - Transfer to branch ${to_branch}`,
+  //       status: true,
+  //       tag: `${transferBy}, stock, inventory, transfer_out`
+  //     }
 
-      const outResult = await this.inventoryService.createInventory(outTransaction)
+  //     const outResult = await this.inventoryService.createInventory(outTransaction)
 
-      // Create stock in transaction at destination branch
-      const inTransaction: CreateInventoryData = {
-        branch_id: to_branch,
-        stock_id,
-        quantity,
-        type: 'stock_in',
-        reason: `${reason} - Transfer from branch ${from_branch}`,
-        status: true,
-        tag: `${transferBy}, stock, inventory, transfer_in`
-      }
+  //     // Create stock in transaction at destination branch
+  //     const inTransaction: CreateInventoryData = {
+  //       branch_id: to_branch,
+  //       stock_id,
+  //       quantity,
+  //       type: 'stock_in',
+  //       reason: `${reason} - Transfer from branch ${from_branch}`,
+  //       status: true,
+  //       tag: `${transferBy}, stock, inventory, transfer_in`
+  //     }
 
-      const inResult = await this.inventoryService.createInventory(inTransaction)
+  //     const inResult = await this.inventoryService.createInventory(inTransaction)
 
-      return {
-        success: true,
-        outTransaction: outResult,
-        inTransaction: inResult
-      }
+  //     return {
+  //       success: true,
+  //       outTransaction: outResult,
+  //       inTransaction: inResult
+  //     }
 
-    } catch (error: any) {
-      console.error('Stock transfer failed:', error)
-      return {
-        success: false,
-        error: error.message || 'Transfer failed'
-      }
-    }
-  }
+  //   } catch (error: any) {
+  //     console.error('Stock transfer failed:', error)
+  //     return {
+  //       success: false,
+  //       error: error.message || 'Transfer failed'
+  //     }
+  //   }
+  // }
 
   /**
    * Validate transfer data before processing
@@ -147,35 +147,35 @@ export function useStockTransfer() {
   const isTransferring = ref(false)
   const transferError = ref<string | null>(null)
 
-  async function transferStock(data: TransferStockData): Promise<TransferResult> {
-    isTransferring.value = true
-    transferError.value = null
+  // async function transferStock(data: TransferStockData): Promise<TransferResult> {
+  //   isTransferring.value = true
+  //   transferError.value = null
 
-    try {
-      const result = await transferService.transferStock(data)
+  //   try {
+  //     const result = await transferService.transferStock(data)
       
-      if (!result.success) {
-        transferError.value = result.error || 'Transfer failed'
-      }
+  //     if (!result.success) {
+  //       transferError.value = result.error || 'Transfer failed'
+  //     }
 
-      return result
-    } catch (error: any) {
-      transferError.value = error.message || 'Transfer failed'
-      return {
-        success: false,
-        error: transferError.value || 'Transfer failed'
-      }
-    } finally {
-      isTransferring.value = false
-    }
-  }
+  //     return result
+  //   } catch (error: any) {
+  //     transferError.value = error.message || 'Transfer failed'
+  //     return {
+  //       success: false,
+  //       error: transferError.value || 'Transfer failed'
+  //     }
+  //   } finally {
+  //     isTransferring.value = false
+  //   }
+  // }
 
   async function getTransferHistory(stockId: number, branchId?: number) {
     return await transferService.getTransferHistory(stockId, branchId)
   }
 
   return {
-    transferStock,
+    // transferStock,
     getTransferHistory,
     isTransferring: readonly(isTransferring),
     transferError: readonly(transferError)

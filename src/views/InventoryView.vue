@@ -117,13 +117,13 @@ import { useInventoryStore } from '@/stores/inventory'
 import { useBranchesStore } from '@/stores/branches'
 import type { Stock, CreateStockData } from '@/services/api/stocks'
 import type { Branch } from '@/services/api/branches'
-import { useStockTransfer } from '@/utils'
+import { useInventory } from '@/composables/useInventory'
 
 const router = useRouter()
 const route = useRoute()
 const inventoryStore = useInventoryStore()
 const branchesStore = useBranchesStore()
-const { transferStock, isTransferring, transferError } = useStockTransfer()
+const { transferInventory, loading: transferLoading, error: transferError } = useInventory()
 
 const showCreateModal = ref(false)
 const showTransferModal = ref(false)
@@ -199,23 +199,19 @@ const handleTransferSubmit = async (
   }) => {
   if (selectedStock.value) {
     try {
-      const result = await transferStock({
+      await transferInventory({
         stock_id: selectedStock.value.stock_id,
-        from_branch: data.from_branch,
-        to_branch: data.to_branch,
+        from_branch_id: data.from_branch,
+        to_branch_id: data.to_branch,
         quantity: data.quantity,
         transferBy: data.transferBy,
         reason: 'Stock transfer between branches'
       })
 
-      if (result.success) {
-        alert('Stock transferred successfully!')
-        showTransferModal.value = false
-        // Refresh the stocks list to reflect the changes
-        inventoryStore.fetchStocks()
-      } else {
-        alert(`Transfer failed: ${result.error}`)
-      }
+      alert('Stock transferred successfully!')
+      showTransferModal.value = false
+      // Refresh the stocks list to reflect the changes
+      inventoryStore.fetchStocks()
     } catch (err) {
       console.error('Transfer error:', err)
       alert('Transfer failed. Please try again.')

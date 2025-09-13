@@ -27,6 +27,15 @@ export interface CreateInventoryData {
 
 export interface UpdateInventoryData extends Partial<CreateInventoryData> {}
 
+export interface TransferInventoryData {
+  stock_id: number
+  from_branch_id: number
+  to_branch_id: number
+  quantity: number
+  transferBy: string
+  reason?: string
+}
+
 export interface InventoryFilters {
   page?: number
   per_page?: number
@@ -78,5 +87,9 @@ export const inventoryApi = {
     type: Inventory['type']
     reason: string
     tag: string
-  }) => api.post(`/inventory/${id}/adjust`, data)
+  }) => api.post(`/inventory/${id}/adjust`, data),
+
+  // Transfer inventory between branches
+  transferInventory: (data: TransferInventoryData) => 
+    api.post('/inventory/transfer', data)
 }
