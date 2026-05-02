@@ -28,6 +28,14 @@ export interface CreateSaleData {
   }>
 }
 
+export interface DailySalePayload {
+  amount: number
+  branch_id: number
+  sales_date: string
+  input_by_id: number
+  remarks?: string
+}
+
 export const salesApi = {
   // Get all sales with optional filtering
   getAllSales: (params?: { 
@@ -66,5 +74,9 @@ export const salesApi = {
   getSalesByProduct: (productId: number, params?: { 
     start_date?: string
     end_date?: string 
-  }) => api.get(`/sales/by-product/${productId}`, { params })
+  }) => api.get(`/sales/by-product/${productId}`, { params }),
+
+  // Create a new daily sale
+  createDailySale: (data: DailySalePayload) => 
+    api.post('/sales', data)
 } 
