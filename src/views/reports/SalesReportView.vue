@@ -53,10 +53,34 @@
         </form>
       </div>
 
-      <!-- Placeholder for sales report content -->
       <div class="bg-white dark:bg-gray-800 midnight:bg-midnight-800 rounded-lg shadow-lg p-6 border border-gray-100 dark:border-gray-700 midnight:border-midnight-700">
         <h3 class="text-xl font-semibold mb-4 text-gray-800 dark:text-white midnight:text-white">Recent Sales</h3>
-        <p class="text-gray-600 dark:text-gray-400 midnight:text-gray-400">Sales report list will be implemented here.</p>
+        
+        <div v-if="groupedRecentSales.length === 0" class="text-gray-600 dark:text-gray-400 midnight:text-gray-400">
+          No recent sales recorded.
+        </div>
+        
+        <div v-else class="space-y-6">
+          <div v-for="group in groupedRecentSales" :key="group.date">
+            <h4 class="text-lg font-bold text-gray-900 dark:text-white midnight:text-white mb-3 border-b border-gray-200 dark:border-gray-700 midnight:border-midnight-600 pb-2">
+              {{ formatGroupDate(group.date) }}
+            </h4>
+            <div class="bg-gray-50 dark:bg-gray-800/40 midnight:bg-midnight-700/40 rounded-lg p-4 border border-gray-100 dark:border-gray-700 midnight:border-midnight-600">
+              <ul class="space-y-3">
+                <li v-for="sale in group.sales" :key="sale.id" class="flex justify-between items-center text-sm pb-3 last:pb-0 border-b border-gray-200/50 dark:border-gray-700/50 midnight:border-midnight-600/50 last:border-0">
+                  <div class="flex flex-col">
+                    <span class="font-medium text-gray-900 dark:text-gray-100 text-base">{{ getBranchName(sale.branch_id) }}</span>
+                    <span class="text-xs text-gray-500 dark:text-gray-400">Input by: {{ getUserName(sale.input_by_id) }}</span>
+                  </div>
+                  <div class="flex items-center space-x-4">
+                    <span class="text-gray-500 dark:text-gray-400 italic text-xs max-w-[150px] truncate" :title="sale.remarks || ''" v-if="sale.remarks">{{ sale.remarks }}</span>
+                    <span class="font-bold text-gray-900 dark:text-white text-base">{{ formatCurrency(sale.amount) }}</span>
+                  </div>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   </AppLayout>
@@ -70,7 +94,7 @@ import BaseSelect from '@/components/common/BaseSelect.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import { branchesApi, type Branch } from '@/services/api/branches'
 import { usersApi, type User } from '@/services/api/users'
-import { salesApi } from '@/services/api/sales'
+import { salesApi, type DailySale } from '@/services/api/sales'
 
 const form = ref({
   amount: '',
@@ -82,9 +106,41 @@ const form = ref({
 
 const branches = ref<Branch[]>([])
 const users = ref<User[]>([])
+const recentSales = ref<DailySale[]>([])
 const isSubmitting = ref(false)
 const successMessage = ref('')
 const errorMessage = ref('')
+
+const getBranchName = (id: number) => branches.value.find(b => b.branch_id === id)?.name || 'Unknown'
+const getUserName = (id: number) => users.value.find(u => u.id === id)?.name || 'Unknown'
+
+const formatCurrency = (amount: number) => {
+  return new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' }).format(amount)
+}
+
+const formatGroupDate = (dateString: string) => {
+  // Use UTC to prevent timezone shifts
+  const date = new Date(`${dateString}T00:00:00Z`)
+  return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(date)
+}
+
+const groupedRecentSales = computed(() => {
+  const groups = new Map<string, DailySale[]>()
+  
+  // recentSales is assumed to be ordered descending by date from the API
+  recentSales.value.forEach(sale => {
+    const dateKey = sale.sales_date
+    if (!groups.has(dateKey)) {
+      groups.set(dateKey, [])
+    }
+    groups.get(dateKey)!.push(sale)
+  })
+  
+  return Array.from(groups.entries()).map(([date, sales]) => ({
+    date,
+    sales
+  }))
+})
 
 const branchOptions = computed(() => {
   return branches.value.map(b => ({
@@ -102,9 +158,11 @@ const userOptions = computed(() => {
 
 const fetchData = async () => {
   try {
-    const [branchesRes, usersRes] = await Promise.all([
+    const today = new Date().toISOString().split('T')[0]
+    const [branchesRes, usersRes, salesRes] = await Promise.all([
       branchesApi.getAllBranches(),
-      usersApi.getAllUsers()
+      usersApi.getAllUsers(),
+      salesApi.getDailySales({ inserted_date: today }) // Fetch only sales inserted today
     ])
     // The API structure varies, try to extract the array correctly
     const branchesData = branchesRes.data as any
@@ -112,6 +170,9 @@ const fetchData = async () => {
     
     const usersData = usersRes.data as any
     users.value = usersData.data || usersData || []
+
+    const salesData = salesRes.data as any
+    recentSales.value = salesData.data || salesData || []
   } catch (error) {
     console.error('Failed to fetch options for the form', error)
   }
@@ -132,6 +193,12 @@ const submitSale = async () => {
     })
     
     successMessage.value = 'Daily sale recorded successfully!'
+    
+    // Refresh the recent sales list seamlessly
+    const today = new Date().toISOString().split('T')[0]
+    const salesRes = await salesApi.getDailySales({ inserted_date: today })
+    const salesData = salesRes.data as any
+    recentSales.value = salesData.data || salesData || []
     
     // Reset form
     form.value = {

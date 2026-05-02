@@ -36,6 +36,18 @@ export interface DailySalePayload {
   remarks?: string
 }
 
+export interface DailySale {
+  id: number
+  amount: number
+  branch_id: number
+  sales_date: string
+  date_inserted: string
+  input_by_id: number
+  remarks?: string
+  created_at: string
+  updated_at: string
+}
+
 export const salesApi = {
   // Get all sales with optional filtering
   getAllSales: (params?: { 
@@ -45,6 +57,10 @@ export const salesApi = {
     start_date?: string
     end_date?: string 
   }) => api.get('/sales', { params }),
+
+  // Get daily sales list
+  getDailySales: (params?: { sales_date?: string, inserted_date?: string }) => 
+    api.get('/sales', { params }),
 
   // Get a specific sale by ID
   getSale: (id: number) => 
